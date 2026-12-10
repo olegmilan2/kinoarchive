@@ -1,0 +1,90 @@
+import type { MediaType, TmdbSearchResult } from '../types';
+
+const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY;
+const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
+
+export function getPosterUrl(
+  posterPath: string | null | undefined,
+  size: 'w185' | 'w342' | 'w500' = 'w342'
+): string | null {
+  if (!posterPath) return null;
+  return `${TMDB_IMAGE_BASE}/${size}${posterPath}`;
+}
+
+export interface NormalizedTmdbItem {
+  uid: string;
+  tmdbId: number;
+  mediaType: MediaType;
+  title: string;
+  originalTitle: string;
+  year: string;
+  posterPath: string | null;
+  tmdbRating: number;
+  overview: string;
+}
+
+export function normalizeTmdbResult(item: TmdbSearchResult): NormalizedTmdbItem | null {
+  if (item.media_type !== 'movie' && item.media_type !== 'tv') {
+    return null;
+  }
+
+  const title = (item.title || item.name || '').trim();
+  if (!title) return null;
+
+  const originalTitle = (item.original_title || item.original_name || title).trim();
+  const dateStr = item.release_date || item.first_air_date || '';
+  const year = dateStr.length >= 4 ? dateStr.slice(0, 4) : '';
+
+  return {
+    uid: `${item.media_type}-${item.id}`,
+    tmdbId: item.id,
+    mediaType: item.media_type,
+    title,
+    originalTitle,
+    year,
+    posterPath: item.poster_path ?? null,
+    tmdbRating: typeof item.vote_average === 'number' ? Math.round(item.vote_average * 10) / 10 : 0,
+    overview: (item.overview || '').trim(),
+  };
+}
+
+export async function searchTmdbMulti(
+  query: string,
+  signal?: AbortSignal
+): Promise<NormalizedTmdbItem[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+
+  if (!TMDB_API_KEY) {
+    throw new Error('Отсутствует переменная окружения VITE_TMDB_API_KEY');
+  }
+
+  const params = new URLSearchParams({
+    api_key: TMDB_API_KEY,
+    language: 'ru-RU',
+    query: trimmed,
+    include_adult: 'false',
+    page: '1',
+  });
+
+  const response = await fetch(`${TMDB_BASE_URL}/search/multi?${params.toString()}`, {
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`TMDB API error: ${response.status}`);
+  }
+
+  const data = (await response.json()) as { results?: TmdbSearchResult[] };
+  const results = Array.isArray(data.results) ? data.results : [];
+
+  const normalized: NormalizedTmdbItem[] = [];
+  for (const raw of results) {
+    const item = normalizeTmdbResult(raw);
+    if (item) normalized.push(item);
+    if (normalized.length >= 10) break;
+  }
+
+  return normalized;
+}

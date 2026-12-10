@@ -1,0 +1,293 @@
+import { useEffect, useState } from 'react';
+import { X, Star, Check, BookmarkPlus, Trash2, Calendar, BookmarkCheck } from 'lucide-react';
+import type { MediaItem } from '../types';
+import type { NormalizedTmdbItem } from '../lib/tmdb';
+import { getTodayIsoDate } from '../lib/storage';
+import { PosterImage } from './PosterImage';
+
+interface MediaModalProps {
+  item: NormalizedTmdbItem | MediaItem | null;
+  existing: MediaItem | undefined;
+  onClose: () => void;
+  onSaveWatched: (payload: {
+    item: NormalizedTmdbItem | MediaItem;
+    rating: number | null;
+    note: string;
+    watchedAt: string;
+  }) => void;
+  onSaveWatchlist: (payload: {
+    item: NormalizedTmdbItem | MediaItem;
+    note: string;
+  }) => void;
+  onRemove: (uid: string) => void;
+}
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Ужасно',
+  2: 'Очень плохо',
+  3: 'Плохо',
+  4: 'Слабо',
+  5: 'Средне',
+  6: 'Неплохо',
+  7: 'Хорошо',
+  8: 'Отлично',
+  9: 'Великолепно',
+  10: 'Шедевр',
+};
+
+export function MediaModal({
+  item,
+  existing,
+  onClose,
+  onSaveWatched,
+  onSaveWatchlist,
+  onRemove,
+}: MediaModalProps) {
+  const [rating, setRating] = useState<number | null>(existing?.rating ?? 8);
+  const [hoveredStar, setHoveredStar] = useState<number | null>(null);
+  const [note, setNote] = useState(existing?.note ?? '');
+  const [watchedAt, setWatchedAt] = useState(existing?.watchedAt ?? getTodayIsoDate());
+
+  useEffect(() => {
+    if (!item) return;
+    setRating(existing?.rating ?? null);
+    setNote(existing?.note ?? '');
+    setWatchedAt(existing?.watchedAt ?? getTodayIsoDate());
+    setHoveredStar(null);
+  }, [item, existing]);
+
+  useEffect(() => {
+    if (!item) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleEsc);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleEsc);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [item, onClose]);
+
+  if (!item) return null;
+
+  const displayStar = hoveredStar ?? rating ?? 0;
+  const showOriginal =
+    item.originalTitle && item.originalTitle.toLowerCase() !== item.title.toLowerCase();
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <div
+        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#14141D] border border-white/[0.1] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden animate-modal-in max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top bar with poster + metadata */}
+        <div className="relative p-4 sm:p-6 pb-4 flex gap-4 border-b border-white/[0.07]">
+          <PosterImage
+            posterPath={item.posterPath}
+            title={item.title}
+            mediaType={item.mediaType}
+            size="w342"
+            className="w-22 h-33 sm:w-26 sm:h-39 rounded-xl shrink-0 shadow-xl ring-1 ring-white/10"
+          />
+
+          <div className="min-w-0 flex-1 pr-7">
+            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+              <span className="px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-200 text-[10px] font-semibold uppercase tracking-wider">
+                {item.mediaType === 'tv' ? 'Сериал' : 'Фильм'}
+              </span>
+              {item.year && (
+                <span className="text-xs text-zinc-400 font-medium tabular-nums">
+                  {item.year}
+                </span>
+              )}
+              {item.tmdbRating > 0 && (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md tabular-nums">
+                  TMDB ★ {item.tmdbRating.toFixed(1)}
+                </span>
+              )}
+            </div>
+
+            <h2
+              id="modal-title"
+              className="text-lg sm:text-xl font-bold text-white leading-snug"
+            >
+              {item.title}
+            </h2>
+            {showOriginal && (
+              <p className="text-xs sm:text-sm text-zinc-400 mt-0.5 truncate">
+                {item.originalTitle}
+              </p>
+            )}
+
+            {item.overview && (
+              <p className="text-xs text-zinc-400/90 mt-2.5 line-clamp-3 leading-relaxed">
+                {item.overview}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-3.5 right-3.5 p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition cursor-pointer"
+            aria-label="Закрыть окно"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable body: 1-10 stars, note, watch date */}
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                Ваша оценка (1–10)
+              </span>
+              <span className="text-xs font-semibold text-amber-400 tabular-nums">
+                {displayStar > 0
+                  ? `${displayStar} / 10 — ${RATING_LABELS[displayStar]}`
+                  : 'Нажмите на звезду'}
+              </span>
+            </div>
+
+            <div
+              className="grid grid-cols-10 gap-1 sm:gap-1.5 bg-[#0E0E14] p-2 rounded-2xl border border-white/[0.07]"
+              onMouseLeave={() => setHoveredStar(null)}
+            >
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((value) => {
+                const active = value <= displayStar;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onMouseEnter={() => setHoveredStar(value)}
+                    onClick={() => setRating(rating === value ? null : value)}
+                    className={`flex flex-col items-center justify-center py-2 rounded-xl transition-all cursor-pointer active:scale-90 ${
+                      active
+                        ? 'bg-amber-500/15 text-amber-400'
+                        : 'text-zinc-600 hover:text-zinc-300 hover:bg-white/[0.04]'
+                    }`}
+                    aria-label={`Оценка ${value} из 10`}
+                  >
+                    <Star
+                      className={`w-4 h-4 sm:w-5 sm:h-5 transition-transform ${
+                        active ? 'fill-amber-400 text-amber-400 scale-105' : ''
+                      }`}
+                    />
+                    <span className="text-[10px] font-semibold mt-1 tabular-nums">{value}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="media-note"
+                className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5"
+              >
+                Короткая заметка
+              </label>
+              <textarea
+                id="media-note"
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Впечатления, любимая сцена или рекомендация…"
+                className="w-full rounded-xl bg-[#0E0E14] border border-white/[0.08] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-rose-500/50 resize-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="media-date"
+                className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Дата
+              </label>
+              <input
+                id="media-date"
+                type="date"
+                value={watchedAt}
+                max={getTodayIsoDate()}
+                onChange={(e) => setWatchedAt(e.target.value || getTodayIsoDate())}
+                className="w-full h-[62px] rounded-xl bg-[#0E0E14] border border-white/[0.08] px-3 text-sm text-white focus:outline-none focus:border-rose-500/50 tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="p-4 sm:p-6 pt-3 border-t border-white/[0.07] bg-[#111118] safe-bottom space-y-2.5">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                onSaveWatched({
+                  item,
+                  rating,
+                  note: note.trim(),
+                  watchedAt: watchedAt || getTodayIsoDate(),
+                })
+              }
+              className="flex-1 inline-flex items-center justify-center gap-2 h-12 px-5 rounded-2xl text-sm sm:text-base font-semibold bg-gradient-to-r from-[#00C853] to-[#00A844] hover:brightness-110 active:scale-[0.98] text-white shadow-lg shadow-emerald-950/60 transition cursor-pointer"
+            >
+              <Check className="w-5 h-5 stroke-[2.5]" />
+              <span>
+                {existing?.status === 'watched' ? 'Сохранить изменения' : 'Просмотрено'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onSaveWatchlist({
+                  item,
+                  note: note.trim(),
+                })
+              }
+              className={`sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-4 rounded-2xl text-sm font-semibold border transition active:scale-[0.98] cursor-pointer ${
+                existing?.status === 'watchlist'
+                  ? 'bg-rose-500/15 border-rose-500/40 text-rose-200 hover:bg-rose-500/25'
+                  : 'bg-white/[0.06] hover:bg-white/[0.11] border-white/[0.1] text-zinc-100'
+              }`}
+            >
+              {existing?.status === 'watchlist' ? (
+                <>
+                  <BookmarkCheck className="w-4 h-4 text-rose-400" />
+                  <span>Обновить в списке</span>
+                </>
+              ) : (
+                <>
+                  <BookmarkPlus className="w-4 h-4 text-rose-400" />
+                  <span>Хочу посмотреть</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {existing && (
+            <button
+              type="button"
+              onClick={() => onRemove(existing.uid)}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Удалить из библиотеки</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
