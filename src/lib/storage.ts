@@ -60,7 +60,7 @@ export function exportLibraryJson(items: MediaItem[]): void {
   const backup: ArchiveBackup = {
     version: 1,
     exportedAt: new Date().toISOString(),
-    items,
+    items: [...items].sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite))).map((it) => ({ ...it, isFavorite: Boolean(it.isFavorite), recommendation: it.isFavorite ? "100% рекомендую" : "" })),
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], {
     type: 'application/json',

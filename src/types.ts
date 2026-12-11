@@ -32,6 +32,7 @@ export interface MediaItem {
   /** Personal rating 1..10, or null if not yet rated */
   rating: number | null;
   note: string;
+  isFavorite?: boolean;
   /** YYYY-MM-DD for watched items */
   watchedAt: string | null;
   addedAt: string;

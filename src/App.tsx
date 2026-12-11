@@ -101,6 +101,7 @@ export function App() {
       item: NormalizedTmdbItem | MediaItem;
       rating: number | null;
       note: string;
+      isFavorite?: boolean;
       watchedAt: string;
     }) => {
       const now = new Date().toISOString();
@@ -194,7 +195,7 @@ export function App() {
   );
 
   const handleExport = useCallback(() => {
-    exportLibraryJson(items);
+    exportLibraryJson(watchedItems);
     showToast(`Экспортировано записей: ${items.length}`);
   }, [items, showToast]);
 
@@ -241,7 +242,7 @@ export function App() {
       <Header
         onExport={handleExport}
         onImportFile={handleImportFile}
-        hasItems={items.length > 0}
+        hasItems={watchedItems.length > 0}
       />
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6 pb-20">

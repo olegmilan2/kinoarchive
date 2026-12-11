@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Star, Check, BookmarkPlus, Trash2, Calendar, BookmarkCheck } from 'lucide-react';
+import { X, Heart, Star, Check, BookmarkPlus, Trash2, Calendar, BookmarkCheck } from 'lucide-react';
 import type { MediaItem } from '../types';
 import { fetchSimilarMedia, type NormalizedTmdbItem } from '../lib/tmdb';
 import { getTodayIsoDate } from '../lib/storage';
@@ -13,11 +13,13 @@ interface MediaModalProps {
     item: NormalizedTmdbItem | MediaItem;
     rating: number | null;
     note: string;
+    isFavorite?: boolean;
     watchedAt: string;
   }) => void;
   onSaveWatchlist: (payload: {
     item: NormalizedTmdbItem | MediaItem;
     note: string;
+    isFavorite?: boolean;
   }) => void;
   onRemove: (uid: string) => void;
 }
@@ -49,6 +51,7 @@ export function MediaModal({
   const [similar, setSimilar] = useState<NormalizedTmdbItem[]>([]);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
   const [note, setNote] = useState(existing?.note ?? '');
+  const [isFavorite, setIsFavorite] = useState(Boolean(existing?.isFavorite));
   const [watchedAt, setWatchedAt] = useState(existing?.watchedAt ?? getTodayIsoDate());
 
   useEffect(() => {
@@ -57,6 +60,7 @@ export function MediaModal({
     setActiveItem(item);
     if (!item) setSimilar([]);
     setNote(existing?.note ?? '');
+    setIsFavorite(Boolean(existing?.isFavorite));
     setWatchedAt(existing?.watchedAt ?? getTodayIsoDate());
     setHoveredStar(null);
   }, [item, existing]);
@@ -120,7 +124,7 @@ export function MediaModal({
             className="w-22 h-33 sm:w-26 sm:h-39 rounded-xl shrink-0 shadow-xl ring-1 ring-white/10"
           />
 
-          <div className="min-w-0 flex-1 pr-7">
+          <div className="min-w-0 flex-1 pr-20">
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span className="px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-200 text-[10px] font-semibold uppercase tracking-wider">
                 {current.mediaType === 'tv' ? 'Сериал' : 'Фильм'}
@@ -156,14 +160,29 @@ export function MediaModal({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-3.5 right-3.5 p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition cursor-pointer"
+          <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-20">
+            <button
+              type="button"
+              onClick={() => setIsFavorite((prev) => !prev)}
+              title={isFavorite ? "Убрать из избранного" : "В избранное (100% рекомендую)"}
+              aria-label="Избранное"
+              className={`p-2 rounded-full transition cursor-pointer ${
+                isFavorite
+                  ? "bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/40"
+                  : "bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isFavorite ? "fill-rose-400 text-rose-400" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+            className="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white transition cursor-pointer"
             aria-label="Закрыть окно"
           >
             <X className="w-4 h-4" />
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* Scrollable body: 1-10 stars, note, watch date */}
@@ -302,6 +321,7 @@ export function MediaModal({
                   item: current,
                   rating,
                   note: note.trim(),
+      isFavorite,
                   watchedAt: watchedAt || getTodayIsoDate(),
                 })
               }
@@ -319,6 +339,7 @@ export function MediaModal({
                 onSaveWatchlist({
                   item: current,
                   note: note.trim(),
+      isFavorite,
                 })
               }
               className={`sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-4 rounded-2xl text-sm font-semibold border transition active:scale-[0.98] cursor-pointer ${

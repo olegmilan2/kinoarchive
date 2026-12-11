@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search, Star, Calendar, MessageSquare, RotateCcw, Film, X } from 'lucide-react';
+import { Search, Star, Heart, Calendar, MessageSquare, RotateCcw, Film, X } from 'lucide-react';
 import type { MediaItem } from '../types';
 import { formatRuDate } from '../lib/storage';
 import { PosterImage } from './PosterImage';
@@ -217,7 +217,12 @@ export function ArchiveGrid({ items, onSelect }: ArchiveGridProps) {
                     <span />
                   )}
 
-                  {item.rating !== null && (
+                  {item.isFavorite && (
+                  <div className="absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/90 text-white shadow-md">
+                    <Heart className="h-3.5 w-3.5 fill-white" />
+                  </div>
+                )}
+                {item.rating !== null && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/80 backdrop-blur-md text-xs font-bold text-amber-400 border border-amber-400/30 shadow-md tabular-nums">
                       <Star className="w-3 h-3 fill-amber-400" />
                       {item.rating}
