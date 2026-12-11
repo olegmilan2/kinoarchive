@@ -1,3 +1,4 @@
+import { subscribeOnlineCount } from './lib/presence';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Bookmark, Heart } from 'lucide-react';
 import type { MediaItem } from './types';
@@ -21,9 +22,15 @@ type ActiveTab = 'watched' | 'watchlist' | 'favorites';
 
 export function App() {
   const [items, setItems] = useState<MediaItem[]>(() => loadLibrary());
+  const [onlineCount, setOnlineCount] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<ActiveTab>('watched');
   const [selectedItem, setSelectedItem] = useState<NormalizedTmdbItem | MediaItem | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
+
+  
+  useEffect(() => {
+    return subscribeOnlineCount(setOnlineCount);
+  }, []);
 
   useEffect(() => {
     saveLibrary(items);
@@ -277,6 +284,7 @@ export function App() {
         onExport={handleExport}
         onImportFile={handleImportFile}
         hasItems={watchedItems.length > 0}
+        onlineCount={onlineCount}
       />
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6 pb-20">

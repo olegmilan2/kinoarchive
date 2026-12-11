@@ -5,9 +5,10 @@ interface HeaderProps {
   onExport: () => void;
   onImportFile: (file: File) => void;
   hasItems: boolean;
+  onlineCount?: number;
 }
 
-export function Header({ onExport, onImportFile, hasItems }: HeaderProps) {
+export function Header({ onExport, onImportFile, hasItems, onlineCount = 1 }: HeaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,7 +37,14 @@ export function Header({ onExport, onImportFile, hasItems }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-medium shrink-0">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              </span>
+              <span className="tabular-nums">{onlineCount} онлайн</span>
+            </div>
+            <button
             type="button"
             onClick={onExport}
             disabled={!hasItems}
