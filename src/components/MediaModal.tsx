@@ -6,6 +6,7 @@ import { getTodayIsoDate } from '../lib/storage';
 import { PosterImage } from './PosterImage';
 
 interface MediaModalProps {
+  savedItems?: MediaItem[];
   item: NormalizedTmdbItem | MediaItem | null;
   existing: MediaItem | undefined;
   onClose: () => void;
@@ -41,6 +42,7 @@ const RATING_LABELS: Record<number, string> = {
 export function MediaModal({
   item,
   existing,
+  savedItems = [],
   onClose,
   onSaveWatched,
   onSaveWatchlist,
@@ -240,7 +242,7 @@ export function MediaModal({
         </div>
 
         {/* Similar movies / shows */}
-          {(loadingSimilar || similar.length > 0) && (
+          {(loadingSimilar || similar.some((sim) => !savedItems.some((saved) => saved.uid === sim.uid))) && (
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
@@ -249,7 +251,7 @@ export function MediaModal({
                 {loadingSimilar && <span className="text-[11px] text-zinc-500">Загрузка...</span>}
               </div>
               <div className="flex gap-2.5 overflow-x-auto pb-1">
-                {similar.map((sim: NormalizedTmdbItem) => (
+                {similar.filter((sim) => !savedItems.some((saved) => saved.uid === sim.uid)).map((sim: NormalizedTmdbItem) => (
                   <button
                     type="button"
                     key={sim.uid}

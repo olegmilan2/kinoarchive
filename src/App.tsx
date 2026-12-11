@@ -380,6 +380,7 @@ export function App() {
       </main>
 
       <MediaModal
+        savedItems={items}
         item={selectedItem}
         existing={selectedItem ? libraryMap.get(selectedItem.uid) : undefined}
         onClose={() => setSelectedItem(null)}
