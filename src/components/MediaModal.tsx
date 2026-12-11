@@ -106,7 +106,7 @@ export function MediaModal({
       aria-labelledby="modal-title"
     >
       <div
-        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#14141D] border border-white/[0.1] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden animate-modal-in max-h-[92vh] flex flex-col"
+        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-[#14141D] border border-white/[0.1] shadow-[0_32px_80px_rgba(0,0,0,0.9)] overflow-hidden animate-modal-in max-h-[82dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar with poster + metadata */}
