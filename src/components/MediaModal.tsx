@@ -331,7 +331,7 @@ export function MediaModal({
             >
               <Check className="w-5 h-5 stroke-[2.5]" />
               <span>
-                {existing?.status === 'watched' ? 'Сохранить изменения' : 'Просмотрено'}
+                {existing?.status === 'watched' ? 'Просмотрено' : 'Просмотрено'}
               </span>
             </button>
 
