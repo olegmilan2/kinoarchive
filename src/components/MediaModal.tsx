@@ -55,6 +55,7 @@ export function MediaModal({
     if (!item) return;
     setRating(existing?.rating ?? null);
     setActiveItem(item);
+    if (!item) setSimilar([]);
     setNote(existing?.note ?? '');
     setWatchedAt(existing?.watchedAt ?? getTodayIsoDate());
     setHoveredStar(null);
@@ -90,8 +91,8 @@ export function MediaModal({
     return () => ctrl.abort();
   }, [activeItem?.uid, item?.uid]);
 
+  if (!item) return null;
   const current = activeItem || item;
-  if (!current) return null;
 
   const displayStar = hoveredStar ?? rating ?? 0;
   const showOriginal =
