@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Heart, Star, Check, BookmarkPlus, Trash2, Calendar, BookmarkCheck } from 'lucide-react';
+import { X, Heart, Star, Check, BookmarkPlus, Trash2, BookmarkCheck } from 'lucide-react';
 import type { MediaItem } from '../types';
 import { fetchSimilarMedia, type NormalizedTmdbItem } from '../lib/tmdb';
 import { getTodayIsoDate } from '../lib/storage';
@@ -233,40 +233,9 @@ export function MediaModal({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="media-note"
-                className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5"
-              >
-                Короткая заметка
-              </label>
-              <textarea
-                id="media-note"
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Впечатления, любимая сцена или рекомендация…"
-                className="w-full rounded-xl bg-[#0E0E14] border border-white/[0.08] px-3 py-2 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-rose-500/50 resize-none"
-              />
-            </div>
+            
 
-            <div>
-              <label
-                htmlFor="media-date"
-                className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5"
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                Дата
-              </label>
-              <input
-                id="media-date"
-                type="date"
-                value={watchedAt}
-                max={getTodayIsoDate()}
-                onChange={(e) => setWatchedAt(e.target.value || getTodayIsoDate())}
-                className="w-full h-[62px] rounded-xl bg-[#0E0E14] border border-white/[0.08] px-3 text-sm text-white focus:outline-none focus:border-rose-500/50 tabular-nums"
-              />
-            </div>
+            
           </div>
         </div>
 
