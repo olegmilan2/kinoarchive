@@ -1,4 +1,4 @@
-import type { ArchiveBackup, MediaItem } from '../types';
+import type { MediaItem } from '../types';
 
 const STORAGE_KEY = 'kinoarchive_library_v1';
 
@@ -57,21 +57,28 @@ function isValidMediaItem(value: unknown): value is MediaItem {
 }
 
 export function exportLibraryJson(items: MediaItem[]): void {
-  const backup: ArchiveBackup = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    items: [...items].sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite))).map((it) => ({ ...it, isFavorite: Boolean(it.isFavorite), recommendation: it.isFavorite ? "100% рекомендую" : "" })),
-  };
-  const blob = new Blob([JSON.stringify(backup, null, 2)], {
-    type: 'application/json',
+  const watched = items
+    .filter((it) => it.status === "watched")
+    .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)));
+
+  const lines = watched.map((it, idx) => {
+    const ratingStr = it.rating ? ` — ${it.rating}/10` : "";
+    const favStr = it.isFavorite ? " ❤️" : "";
+    return `${idx + 1}. ${it.title}${ratingStr}${favStr}`;
   });
+
+  const text = lines.length > 0
+    ? lines.join("\n")
+    : "Список просмотренных фильмов пока пуст.";
+
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `kinoarchive-${getTodayIsoDate()}.json`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `filmy-${new Date().toISOString().slice(0, 10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 

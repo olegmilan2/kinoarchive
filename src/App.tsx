@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Bookmark } from 'lucide-react';
+import { Check, Bookmark, Heart } from 'lucide-react';
 import type { MediaItem } from './types';
 import type { NormalizedTmdbItem } from './lib/tmdb';
 import {
@@ -17,7 +17,7 @@ import { ArchiveGrid } from './components/ArchiveGrid';
 import { WatchlistView } from './components/WatchlistView';
 import { Toast, type ToastData } from './components/Toast';
 
-type ActiveTab = 'watched' | 'watchlist';
+type ActiveTab = 'watched' | 'watchlist' | 'favorites';
 
 export function App() {
   const [items, setItems] = useState<MediaItem[]>(() => loadLibrary());
@@ -61,6 +61,7 @@ export function App() {
     return map;
   }, [items]);
 
+  const favoriteItems = useMemo(() => items.filter((item) => Boolean(item.isFavorite)), [items]);
   const watchedItems = useMemo(
     () => items.filter((item) => item.status === 'watched'),
     [items]
@@ -303,10 +304,29 @@ export function App() {
               {watchlistItems.length}
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('favorites')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+              activeTab === 'favorites'
+                ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40 shadow-lg'
+                : 'bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+            }`}
+          >
+            <Heart className="w-4 h-4 fill-rose-400 text-rose-400" />
+            <span>Избранное</span>
+            <span className="px-1.5 py-0.5 rounded-md text-xs tabular-nums bg-white/[0.08]">
+              {favoriteItems.length}
+            </span>
+          </button>
         </div>
 
+                  
+
         {/* Active Tab Content */}
-        {activeTab === 'watched' ? (
+        {activeTab === 'favorites' ? (
+          <ArchiveGrid items={favoriteItems} onSelect={setSelectedItem} />
+        ) : activeTab === 'watched' ? (
           <ArchiveGrid items={watchedItems} onSelect={setSelectedItem} />
         ) : (
           <WatchlistView
