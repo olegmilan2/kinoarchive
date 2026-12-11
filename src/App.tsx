@@ -158,7 +158,7 @@ export function App() {
       };
       upsertItem(saved);
       setSelectedItem(null);
-      showToast(`«${item.title}» в списке «Хочу посмотреть»`);
+      showToast(`«${item.title}» в списке «Хочу»`);
     },
     [libraryMap, upsertItem, showToast]
   );
@@ -264,14 +264,14 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveTab('watched')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-2 justify-center px-2 py-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
               activeTab === 'watched'
                 ? 'bg-white text-zinc-950 shadow-lg shadow-white/10'
                 : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] hover:text-white'
             }`}
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>Архив просмотренного</span>
+            <span>Просмотрено</span>
             <span
               className={`px-1.5 py-0.5 rounded-md text-xs tabular-nums ${
                 activeTab === 'watched'
@@ -286,14 +286,14 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveTab('watchlist')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-2 justify-center px-2 py-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
               activeTab === 'watchlist'
                 ? 'bg-white text-zinc-950 shadow-lg shadow-white/10'
                 : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] hover:text-white'
             }`}
           >
             <Bookmark className="w-4 h-4" />
-            <span>Хочу посмотреть</span>
+            <span>Хочу</span>
             <span
               className={`px-1.5 py-0.5 rounded-md text-xs tabular-nums ${
                 activeTab === 'watchlist'
@@ -307,7 +307,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setActiveTab('favorites')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center gap-2 justify-center px-2 py-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
               activeTab === 'favorites'
                 ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40 shadow-lg'
                 : 'bg-white/[0.03] text-zinc-400 hover:text-white hover:bg-white/[0.06]'
