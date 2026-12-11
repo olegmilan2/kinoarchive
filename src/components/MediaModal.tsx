@@ -22,6 +22,7 @@ interface MediaModalProps {
     isFavorite?: boolean;
   }) => void;
   onRemove: (uid: string) => void;
+  onToggleFavorite?: (item: NormalizedTmdbItem | MediaItem) => void;
 }
 
 const RATING_LABELS: Record<number, string> = {
@@ -44,6 +45,7 @@ export function MediaModal({
   onSaveWatched,
   onSaveWatchlist,
   onRemove,
+  onToggleFavorite,
 }: MediaModalProps) {
   const [rating, setRating] = useState<number | null>(existing?.rating ?? 8);
   const [hoveredStar, setHoveredStar] = useState<number | null>(null);
@@ -163,7 +165,7 @@ export function MediaModal({
           <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-20">
             <button
               type="button"
-              onClick={() => setIsFavorite((prev) => !prev)}
+              onClick={() => { setIsFavorite((prev) => !prev); if (onToggleFavorite) onToggleFavorite(current); }}
               title={isFavorite ? "Убрать из избранного" : "В избранное (100% рекомендую)"}
               aria-label="Избранное"
               className={`p-2 rounded-full transition cursor-pointer ${

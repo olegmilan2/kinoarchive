@@ -183,6 +183,39 @@ export function App() {
     [upsertItem, showToast]
   );
 
+  const handleToggleFavorite = useCallback((targetItem: NormalizedTmdbItem | MediaItem) => {
+    setItems((prev) => {
+      const exists = prev.find((it) => it.uid === targetItem.uid);
+      const now = new Date().toISOString();
+      if (exists) {
+        const nextFav = !exists.isFavorite;
+        showToast(nextFav ? `«${exists.title}» добавлен в Избранное ❤️` : `Убрано из Избранного`);
+        return prev.map((it) => it.uid === targetItem.uid ? { ...it, isFavorite: nextFav, updatedAt: now } : it);
+      } else {
+        showToast(`«${targetItem.title}» добавлен в Избранное ❤️`);
+        const newItem: MediaItem = {
+          uid: targetItem.uid,
+          tmdbId: targetItem.tmdbId,
+          mediaType: targetItem.mediaType,
+          title: targetItem.title,
+          originalTitle: targetItem.originalTitle,
+          year: targetItem.year,
+          posterPath: targetItem.posterPath,
+          tmdbRating: targetItem.tmdbRating,
+          overview: targetItem.overview,
+          status: "watched",
+          rating: 10,
+          note: "",
+          watchedAt: getTodayIsoDate(),
+          addedAt: now,
+          updatedAt: now,
+          isFavorite: true,
+        };
+        return [newItem, ...prev];
+      }
+    });
+  }, [showToast]);
+
   const handleRemove = useCallback(
     (uid: string) => {
       const target = libraryMap.get(uid);
@@ -344,6 +377,7 @@ export function App() {
         onClose={() => setSelectedItem(null)}
         onSaveWatched={handleSaveWatched}
         onSaveWatchlist={handleSaveWatchlist}
+        onToggleFavorite={handleToggleFavorite}
         onRemove={handleRemove}
       />
 
