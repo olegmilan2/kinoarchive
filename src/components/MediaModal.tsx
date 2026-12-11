@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Star, Check, BookmarkPlus, Trash2, Calendar, BookmarkCheck } from 'lucide-react';
 import type { MediaItem } from '../types';
-import type { NormalizedTmdbItem } from '../lib/tmdb';
+import { fetchSimilarMedia, type NormalizedTmdbItem } from '../lib/tmdb';
 import { getTodayIsoDate } from '../lib/storage';
 import { PosterImage } from './PosterImage';
 
@@ -45,12 +45,16 @@ export function MediaModal({
 }: MediaModalProps) {
   const [rating, setRating] = useState<number | null>(existing?.rating ?? 8);
   const [hoveredStar, setHoveredStar] = useState<number | null>(null);
+  const [activeItem, setActiveItem] = useState<NormalizedTmdbItem | MediaItem | null>(item);
+  const [similar, setSimilar] = useState<NormalizedTmdbItem[]>([]);
+  const [loadingSimilar, setLoadingSimilar] = useState(false);
   const [note, setNote] = useState(existing?.note ?? '');
   const [watchedAt, setWatchedAt] = useState(existing?.watchedAt ?? getTodayIsoDate());
 
   useEffect(() => {
     if (!item) return;
     setRating(existing?.rating ?? null);
+    setActiveItem(item);
     setNote(existing?.note ?? '');
     setWatchedAt(existing?.watchedAt ?? getTodayIsoDate());
     setHoveredStar(null);
@@ -70,11 +74,28 @@ export function MediaModal({
     };
   }, [item, onClose]);
 
-  if (!item) return null;
+  
+  useEffect(() => {
+    const target = activeItem || item;
+    if (!target) {
+      setSimilar([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    setLoadingSimilar(true);
+    fetchSimilarMedia(target.tmdbId, target.mediaType, ctrl.signal)
+      .then((list) => setSimilar(list))
+      .catch(() => {})
+      .finally(() => setLoadingSimilar(false));
+    return () => ctrl.abort();
+  }, [activeItem?.uid, item?.uid]);
+
+  const current = activeItem || item;
+  if (!current) return null;
 
   const displayStar = hoveredStar ?? rating ?? 0;
   const showOriginal =
-    item.originalTitle && item.originalTitle.toLowerCase() !== item.title.toLowerCase();
+    current.originalTitle && current.originalTitle.toLowerCase() !== current.title.toLowerCase();
 
   return (
     <div
@@ -91,9 +112,9 @@ export function MediaModal({
         {/* Top bar with poster + metadata */}
         <div className="relative p-4 sm:p-6 pb-4 flex gap-4 border-b border-white/[0.07]">
           <PosterImage
-            posterPath={item.posterPath}
-            title={item.title}
-            mediaType={item.mediaType}
+            posterPath={current.posterPath}
+            title={current.title}
+            mediaType={current.mediaType}
             size="w342"
             className="w-22 h-33 sm:w-26 sm:h-39 rounded-xl shrink-0 shadow-xl ring-1 ring-white/10"
           />
@@ -101,16 +122,16 @@ export function MediaModal({
           <div className="min-w-0 flex-1 pr-7">
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span className="px-2 py-0.5 rounded-md bg-white/[0.08] text-zinc-200 text-[10px] font-semibold uppercase tracking-wider">
-                {item.mediaType === 'tv' ? 'Сериал' : 'Фильм'}
+                {current.mediaType === 'tv' ? 'Сериал' : 'Фильм'}
               </span>
-              {item.year && (
+              {current.year && (
                 <span className="text-xs text-zinc-400 font-medium tabular-nums">
-                  {item.year}
+                  {current.year}
                 </span>
               )}
-              {item.tmdbRating > 0 && (
+              {current.tmdbRating > 0 && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md tabular-nums">
-                  TMDB ★ {item.tmdbRating.toFixed(1)}
+                  TMDB ★ {current.tmdbRating.toFixed(1)}
                 </span>
               )}
             </div>
@@ -119,17 +140,17 @@ export function MediaModal({
               id="modal-title"
               className="text-lg sm:text-xl font-bold text-white leading-snug"
             >
-              {item.title}
+              {current.title}
             </h2>
             {showOriginal && (
               <p className="text-xs sm:text-sm text-zinc-400 mt-0.5 truncate">
-                {item.originalTitle}
+                {current.originalTitle}
               </p>
             )}
 
-            {item.overview && (
+            {current.overview && (
               <p className="text-xs text-zinc-400/90 mt-2.5 line-clamp-3 leading-relaxed">
-                {item.overview}
+                {current.overview}
               </p>
             )}
           </div>
@@ -227,14 +248,57 @@ export function MediaModal({
           </div>
         </div>
 
-        {/* Action buttons */}
+        {/* Similar movies / shows */}
+          {(loadingSimilar || similar.length > 0) && (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Похожие {current.mediaType === 'tv' ? 'сериалы' : 'фильмы'}
+                </span>
+                {loadingSimilar && <span className="text-[11px] text-zinc-500">Загрузка...</span>}
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {similar.map((sim: NormalizedTmdbItem) => (
+                  <button
+                    type="button"
+                    key={sim.uid}
+                    onClick={() => {
+                      setActiveItem(sim);
+                      setRating(null);
+                      setNote('');
+                    }}
+                    className="w-24 shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1.5 text-left transition hover:border-white/25 hover:bg-white/[0.07]"
+                  >
+                    <div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-zinc-900">
+                      <PosterImage
+                        posterPath={sim.posterPath}
+                        title={sim.title}
+                        mediaType={sim.mediaType}
+                        size="w185"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-tight text-zinc-200">
+                      {sim.title}
+                    </p>
+                    <div className="mt-0.5 flex items-center justify-between text-[10px] text-zinc-400">
+                      <span>{sim.year || '—'}</span>
+                      {sim.tmdbRating > 0 && <span className="text-amber-400">★ {sim.tmdbRating.toFixed(1)}</span>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Action buttons */}
         <div className="p-4 sm:p-6 pt-3 border-t border-white/[0.07] bg-[#111118] safe-bottom space-y-2.5">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               type="button"
               onClick={() =>
                 onSaveWatched({
-                  item,
+                  item: current,
                   rating,
                   note: note.trim(),
                   watchedAt: watchedAt || getTodayIsoDate(),
@@ -252,7 +316,7 @@ export function MediaModal({
               type="button"
               onClick={() =>
                 onSaveWatchlist({
-                  item,
+                  item: current,
                   note: note.trim(),
                 })
               }

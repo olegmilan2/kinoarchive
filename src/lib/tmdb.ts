@@ -88,3 +88,46 @@ export async function searchTmdbMulti(
 
   return normalized;
 }
+
+export async function fetchSimilarMedia(
+  tmdbId: number,
+  mediaType: MediaType,
+  signal?: AbortSignal
+): Promise<NormalizedTmdbItem[]> {
+  if (!TMDB_API_KEY || !tmdbId) return [];
+
+  const params = new URLSearchParams({
+    api_key: TMDB_API_KEY,
+    language: 'ru-RU',
+    page: '1',
+  });
+
+  const endpoint = `${TMDB_BASE_URL}/${mediaType}/${tmdbId}/recommendations?${params.toString()}`;
+  const res = await fetch(endpoint, { signal });
+  if (!res.ok) return [];
+
+  const data = await res.json();
+  const raw: TmdbSearchResult[] = Array.isArray(data?.results) ? data.results : [];
+
+  const normalized: NormalizedTmdbItem[] = [];
+  for (const r of raw) {
+    const title = (r.title || r.name || '').trim();
+    if (!title) continue;
+    const originalTitle = (r.original_title || r.original_name || title).trim();
+    const dateStr = r.release_date || r.first_air_date || '';
+    const year = dateStr.length >= 4 ? dateStr.slice(0, 4) : '';
+    normalized.push({
+      uid: `${mediaType}-${r.id}`,
+      tmdbId: r.id,
+      mediaType,
+      title,
+      originalTitle,
+      year,
+      posterPath: r.poster_path ?? null,
+      tmdbRating: typeof r.vote_average === 'number' ? Math.round(r.vote_average * 10) / 10 : 0,
+      overview: (r.overview || '').trim(),
+    });
+    if (normalized.length >= 10) break;
+  }
+  return normalized;
+}
