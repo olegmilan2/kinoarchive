@@ -1,3 +1,4 @@
+import { fetchMediaRuntime } from "./lib/tmdb";
 import { subscribeOnlineCount } from './lib/presence';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Bookmark, Heart } from 'lucide-react';
@@ -81,6 +82,25 @@ export function App() {
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [items]
   );
+
+  
+  const totalWatchedMinutes = useMemo(() => {
+    return watchedItems.reduce((acc, item) => acc + (item.runtimeMinutes ?? 0), 0);
+  }, [watchedItems]);
+
+  useEffect(() => {
+    const missing = watchedItems.filter((it) => typeof it.runtimeMinutes !== "number");
+    if (missing.length === 0) return;
+    let cancelled = false;
+    (async () => {
+      for (const target of missing) {
+        const mins = await fetchMediaRuntime(target.tmdbId, target.mediaType);
+        if (cancelled) return;
+        setItems((prev) => prev.map((it) => (it.uid === target.uid ? { ...it, runtimeMinutes: mins } : it)));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [watchedItems]);
 
   const averageRating = useMemo(() => {
     const rated = watchedItems.filter((item) => item.rating !== null);
@@ -293,6 +313,7 @@ export function App() {
           watchedCount={watchedItems.length}
           watchlistCount={watchlistItems.length}
           averageRating={averageRating}
+          totalMinutes={totalWatchedMinutes}
         />
 
         {/* Instant Live Autocomplete Search */}

@@ -131,3 +131,18 @@ export async function fetchSimilarMedia(
   }
   return normalized;
 }
+
+
+export async function fetchMediaRuntime(tmdbId: number, mediaType: MediaType): Promise<number> {
+  if (!TMDB_API_KEY || !tmdbId) return 0;
+  const params = new URLSearchParams({ api_key: TMDB_API_KEY, language: "ru-RU" });
+  const res = await fetch(`${TMDB_BASE_URL}/${mediaType}/${tmdbId}?${params.toString()}`);
+  if (!res.ok) return 0;
+  const data = await res.json();
+  if (mediaType === "movie") {
+    return typeof data?.runtime === "number" && data.runtime > 0 ? data.runtime : 110;
+  }
+  const epRun = Array.isArray(data?.episode_run_time) && data.episode_run_time.length > 0 ? data.episode_run_time[0] : 45;
+  const episodes = typeof data?.number_of_episodes === "number" && data.number_of_episodes > 0 ? data.number_of_episodes : 10;
+  return epRun * episodes;
+}

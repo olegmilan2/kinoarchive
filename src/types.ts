@@ -33,6 +33,7 @@ export interface MediaItem {
   rating: number | null;
   note: string;
   isFavorite?: boolean;
+  runtimeMinutes?: number;
   /** YYYY-MM-DD for watched items */
   watchedAt: string | null;
   addedAt: string;
