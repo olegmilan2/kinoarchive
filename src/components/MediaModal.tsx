@@ -157,11 +157,12 @@ export function MediaModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={(e) => { e.stopPropagation(); onClose(); }}
+            onTouchEnd={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}
             className="absolute top-4 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.12] active:bg-white/25 text-zinc-200 transition cursor-pointer"
             aria-label="Закрыть окно"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5 pointer-events-none" />
           </button>
         </div>
 
