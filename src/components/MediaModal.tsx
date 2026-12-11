@@ -285,7 +285,7 @@ export function MediaModal({
           {/* Action buttons */}
         <div className="p-4 sm:p-6 pt-3 border-t border-white/[0.07] bg-[#111118] safe-bottom space-y-2.5">
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <button
+            <button style={{ minHeight: "64px", fontSize: "19px" }}
               type="button"
               onClick={() =>
                 onSaveWatched({
@@ -296,9 +296,9 @@ export function MediaModal({
                   watchedAt: watchedAt || getTodayIsoDate(),
                 })
               }
-              className="flex-1 inline-flex items-center justify-center gap-2 h-12 px-5 rounded-2xl text-sm sm:text-base font-semibold bg-gradient-to-r from-[#00C853] to-[#00A844] hover:brightness-110 active:scale-[0.98] text-white shadow-lg shadow-emerald-950/60 transition cursor-pointer"
+              className="h-16 py-4 text-xl font-bold flex-1 inline-flex items-center justify-center gap-2  px-5 rounded-2xl  sm: font-semibold bg-gradient-to-r from-[#00C853] to-[#00A844] hover:brightness-110 active:scale-[0.98] text-white shadow-lg shadow-emerald-950/60 transition cursor-pointer"
             >
-              <Check className="w-5 h-5 stroke-[2.5]" />
+              <Check className="h-16 py-4 text-xl font-bold w-5  stroke-[2.5]" />
               <span>
                 {existing?.status === 'watched' ? 'Просмотрено' : 'Просмотрено'}
               </span>
